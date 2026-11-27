@@ -1,113 +1,143 @@
 #!/usr/bin/env bash
-# Load avionflightreservation.com via sites/enabled.conf (directory mount = reliable).
-# active.conf is a single-file bind mount and often keeps a stale inode after rewrites.
+# Nuclear fix: write a pure-LF vhost, append include in enabled.conf, force-recreate nginx.
 set -euo pipefail
 
-EDGE="${EDGE:-/var/www/aviosupportdesk}"
-APP="${APP:-/var/www/avionflightreservation}"
-DOMAIN="avionflightreservation.com"
+EDGE=/var/www/aviosupportdesk
+APP=/var/www/avionflightreservation
+DOMAIN=avionflightreservation.com
 
 docker network connect web avion-frontend 2>/dev/null || true
 docker network connect web avion-backend 2>/dev/null || true
 
-echo "==> install vhost into sites/ (directory mount)"
-cp "$APP/deploy/nginx/sites/avionflightreservation.conf" "$EDGE/deploy/nginx/sites/avionflightreservation.conf"
-sed -i 's/\r$//' "$EDGE/deploy/nginx/sites/avionflightreservation.conf"
-grep -q 'proxy_pass http://avion-frontend:3100;' "$EDGE/deploy/nginx/sites/avionflightreservation.conf"
-grep -q 'proxy_pass http://avion-backend:4100;' "$EDGE/deploy/nginx/sites/avionflightreservation.conf"
-
-echo "==> strip any inline avion server blocks from active.conf (same-inode write)"
+echo "==> rewrite pure-LF vhost (no CR, no BOM)"
 python3 - <<'PY'
 from pathlib import Path
-
-def strip_avion(text: str) -> str:
-    lines = text.replace("\r\n", "\n").replace("\r", "\n").splitlines(True)
-    out = []
-    i = 0
-    skipping = False
-    while i < len(lines):
-        line = lines[i]
-        if "avionflightreservation.conf" in line and "include" in line:
-            i += 1
-            continue
-        if line.strip() in ("# avionflightreservation.com",):
-            i += 1
-            continue
-        if line.lstrip().startswith("#") and "avionflightreservation.com" in line:
-            skipping = True
-            i += 1
-            continue
-        if skipping:
-            if line.startswith("# ----------") or line.startswith("# Extra vhosts"):
-                skipping = False
-            else:
-                i += 1
-                continue
-        if line.lstrip().startswith("server {"):
-            block = [line]
-            brace = line.count("{") - line.count("}")
-            j = i + 1
-            while j < len(lines) and brace > 0:
-                block.append(lines[j])
-                brace += lines[j].count("{") - lines[j].count("}")
-                j += 1
-            if "avionflightreservation.com" in "".join(block):
-                i = j
-                continue
-            out.extend(block)
-            i = j
-            continue
-        out.append(line)
-        i += 1
-    return "".join(out)
-
-path = Path("/var/www/aviosupportdesk/deploy/nginx/active.conf")
-text = strip_avion(path.read_text())
-# same-inode truncate write (critical for file bind mounts)
-with path.open("r+", encoding="utf-8", newline="\n") as f:
-    f.seek(0)
-    f.write(text)
-    f.truncate()
-print("active.conf stripped, bytes", path.stat().st_size)
+conf = r'''# avionflightreservation.com
+server {
+    listen 80;
+    listen [::]:80;
+    server_name avionflightreservation.com www.avionflightreservation.com;
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+        default_type text/plain;
+    }
+    location / {
+        return 301 https://avionflightreservation.com$request_uri;
+    }
+}
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name www.avionflightreservation.com;
+    ssl_certificate /etc/letsencrypt/live/avionflightreservation.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/avionflightreservation.com/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    return 301 https://avionflightreservation.com$request_uri;
+}
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name avionflightreservation.com;
+    ssl_certificate /etc/letsencrypt/live/avionflightreservation.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/avionflightreservation.com/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    client_max_body_size 65m;
+    location /api/ {
+        proxy_pass http://avion-backend:4100;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+    }
+    location ^~ /media/ {
+        proxy_pass http://avion-backend:4100;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+    }
+    location /_next/static/ {
+        proxy_pass http://avion-frontend:3100;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        expires 1y;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        access_log off;
+    }
+    location / {
+        proxy_pass http://avion-frontend:3100;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+    }
+}
+'''
+path = Path('/var/www/aviosupportdesk/deploy/nginx/sites/avionflightreservation.conf')
+# write via temp+replace inside the directory mount (safe)
+tmp = path.with_suffix('.conf.tmp')
+tmp.write_text(conf, encoding='ascii', newline='\n')
+tmp.replace(path)
+raw = path.read_bytes()
+assert b'\r' not in raw, 'CR still present'
+assert b'server_name avionflightreservation.com;' in raw
+print('vhost bytes', len(raw))
+print(path.read_text().splitlines()[0:6])
 PY
 
-echo "==> ensure include in enabled.conf (directory mount — always visible)"
+echo "==> show hidden chars on server_name lines"
+docker exec aviosupportdesk-nginx-1 sh -c "grep -n server_name /etc/nginx/conf.d/sites/avionflightreservation.conf | cat -A"
+
+echo "==> cert files in nginx"
+docker exec aviosupportdesk-nginx-1 sh -c 'ls -la /etc/letsencrypt/live/avionflightreservation.com/'
+
+echo "==> enabled.conf include"
 python3 - <<'PY'
 from pathlib import Path
-p = Path("/var/www/aviosupportdesk/deploy/nginx/sites/enabled.conf")
-text = p.read_text().replace("\r\n", "\n").replace("\r", "\n")
-lines = [ln for ln in text.splitlines() if "avionflightreservation.conf" not in ln and ln.strip() != "# avionflightreservation.com"]
-lines.append("")
-lines.append("# avionflightreservation.com — new stack on web network")
-lines.append("include /etc/nginx/conf.d/sites/avionflightreservation.conf;")
-lines.append("")
-new = "\n".join(lines)
-with p.open("r+", encoding="utf-8", newline="\n") as f:
-    f.seek(0)
-    f.write(new)
-    f.truncate()
-print("enabled.conf include ready")
-print(p.read_text()[-400:])
+p = Path('/var/www/aviosupportdesk/deploy/nginx/sites/enabled.conf')
+text = p.read_text(encoding='utf-8').replace('\r\n','\n').replace('\r','\n')
+lines = [ln for ln in text.splitlines() if 'avionflightreservation.conf' not in ln and ln.strip() != '# avionflightreservation.com' and 'new stack on web' not in ln]
+lines += ['', '# avionflightreservation.com', 'include /etc/nginx/conf.d/sites/avionflightreservation.conf;', '']
+data = '\n'.join(lines)
+with p.open('r+', encoding='utf-8', newline='\n') as f:
+    f.seek(0); f.write(data); f.truncate()
+print('tail enabled.conf:')
+print('\n'.join(p.read_text().splitlines()[-6:]))
 PY
 
-echo "==> prove container sees include"
-docker exec aviosupportdesk-nginx-1 sh -c 'tail -n 8 /etc/nginx/conf.d/sites/enabled.conf'
-docker exec aviosupportdesk-nginx-1 sh -c 'nginx -T 2>/dev/null | grep -n "server_name avionflightreservation.com" | head'
+echo "==> dump HTTPS server block from nginx -T"
+docker exec aviosupportdesk-nginx-1 sh -c "nginx -T 2>/dev/null" | awk '
+  /server_name avionflightreservation.com;/ && !seen++ {grab=1}
+  grab {print}
+  grab && /^}/ {exit}
+'
 
-echo "==> restart nginx container so file mounts remount cleanly"
-cd /var/www/aviosupportdesk
-docker compose -f docker-compose.prod.yml --env-file deploy/.env.production up -d nginx </dev/null
-sleep 2
-
+echo "==> force-recreate nginx"
+cd "$EDGE"
+docker compose -f docker-compose.prod.yml --env-file deploy/.env.production up -d --force-recreate --no-deps nginx </dev/null
+sleep 3
 docker exec aviosupportdesk-nginx-1 nginx -t </dev/null
-# already started fresh; reload anyway
-docker exec aviosupportdesk-nginx-1 nginx -s reload </dev/null 2>/dev/null || true
 
-echo "==> SNI must be avionflightreservation.com"
+echo "==> who owns :443"
+ss -tlnp | grep -E ':443|:80' || netstat -tlnp | grep -E ':443|:80' || true
+
+echo "==> SNI"
 echo | openssl s_client -connect 127.0.0.1:443 -servername "$DOMAIN" 2>/dev/null | openssl x509 -noout -subject -ext subjectAltName
 
-echo "==> health + homepage"
-curl -4 -fsS --resolve "${DOMAIN}:443:127.0.0.1" "https://${DOMAIN}/api/v1/health"; echo
-curl -4 -Ik --resolve "${DOMAIN}:443:127.0.0.1" "https://${DOMAIN}/" | sed -n '1,20p'
+echo "==> curl"
+curl -4 -vk --resolve "${DOMAIN}:443:127.0.0.1" "https://${DOMAIN}/api/v1/health" 2>&1 | sed -n '1,40p'
 
 echo "==> DONE"
