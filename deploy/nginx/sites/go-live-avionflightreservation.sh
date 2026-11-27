@@ -58,8 +58,9 @@ test -f deploy/certbot/conf/live/avionflightreservation.com/privkey.pem
 docker exec aviosupportdesk-nginx-1 sh -c 'test -f /etc/letsencrypt/live/avionflightreservation.com/fullchain.pem'
 
 echo "==> nginx test + reload"
-docker compose -f docker-compose.prod.yml --env-file deploy/.env.production exec -T nginx nginx -t
-docker compose -f docker-compose.prod.yml --env-file deploy/.env.production exec -T nginx nginx -s reload
+# IMPORTANT: stdin must be /dev/null so `curl | bash` does not get consumed by docker exec.
+docker exec aviosupportdesk-nginx-1 nginx -t </dev/null
+docker exec aviosupportdesk-nginx-1 nginx -s reload </dev/null
 
 echo "==> verify TLS SAN"
 echo | openssl s_client -connect 127.0.0.1:443 -servername "$DOMAIN" 2>/dev/null \
