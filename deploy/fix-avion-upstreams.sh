@@ -1,119 +1,113 @@
 #!/usr/bin/env bash
-# Point avionflightreservation.com at avion-frontend / avion-backend via a dedicated include.
+# Load avionflightreservation.com via sites/enabled.conf (directory mount = reliable).
+# active.conf is a single-file bind mount and often keeps a stale inode after rewrites.
 set -euo pipefail
 
 EDGE="${EDGE:-/var/www/aviosupportdesk}"
 APP="${APP:-/var/www/avionflightreservation}"
 DOMAIN="avionflightreservation.com"
-CONF_NAME="avionflightreservation.conf"
 
-echo "==> containers / networks"
-docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Networks}}' | grep -E 'NAMES|avion-|aviosupportdesk-nginx' || true
 docker network connect web avion-frontend 2>/dev/null || true
 docker network connect web avion-backend 2>/dev/null || true
 
-echo "==> edge can reach new stack?"
-docker exec aviosupportdesk-nginx-1 wget -qO- --timeout=3 http://avion-backend:4100/api/v1/health; echo
-docker exec aviosupportdesk-nginx-1 wget -qO- --timeout=3 http://avion-frontend:3100/ >/dev/null && echo 'frontend OK'
+echo "==> install vhost into sites/ (directory mount)"
+cp "$APP/deploy/nginx/sites/avionflightreservation.conf" "$EDGE/deploy/nginx/sites/avionflightreservation.conf"
+sed -i 's/\r$//' "$EDGE/deploy/nginx/sites/avionflightreservation.conf"
+grep -q 'proxy_pass http://avion-frontend:3100;' "$EDGE/deploy/nginx/sites/avionflightreservation.conf"
+grep -q 'proxy_pass http://avion-backend:4100;' "$EDGE/deploy/nginx/sites/avionflightreservation.conf"
 
-echo "==> install dedicated vhost file"
-mkdir -p "$EDGE/deploy/nginx/sites"
-cp "$APP/deploy/nginx/sites/$CONF_NAME" "$EDGE/deploy/nginx/sites/$CONF_NAME"
-sed -i 's/\r$//' "$EDGE/deploy/nginx/sites/$CONF_NAME"
-grep -q 'avion-frontend:3100' "$EDGE/deploy/nginx/sites/$CONF_NAME"
-grep -q 'avion-backend:4100' "$EDGE/deploy/nginx/sites/$CONF_NAME"
-
-echo "==> strip inline avion blocks from active.conf; use include only"
-cp -a "$EDGE/deploy/nginx/active.conf" "$EDGE/deploy/nginx/active.conf.bak.include.$(date +%Y%m%d-%H%M%S)"
+echo "==> strip any inline avion server blocks from active.conf (same-inode write)"
 python3 - <<'PY'
 from pathlib import Path
 
-active = Path("/var/www/aviosupportdesk/deploy/nginx/active.conf")
-lines = active.read_text().replace("\r\n", "\n").replace("\r", "\n").splitlines(True)
-out = []
-i = 0
-skipping = False
-brace = 0
-while i < len(lines):
-    line = lines[i]
-    # Drop previous include lines for this site
-    if "avionflightreservation.conf" in line:
-        i += 1
-        continue
-    if line.strip() == "# avionflightreservation.com":
-        i += 1
-        continue
-    # Start skipping an inline avion server group (comment header)
-    if "avionflightreservation.com" in line and line.lstrip().startswith("#"):
-        skipping = True
-        i += 1
-        continue
-    if skipping:
-        # stop skipping at next top-level site header or Extra vhosts marker
-        if line.startswith("# ----------") or line.startswith("# Extra vhosts"):
-            skipping = False
-            # fall through to keep this line
-        else:
+def strip_avion(text: str) -> str:
+    lines = text.replace("\r\n", "\n").replace("\r", "\n").splitlines(True)
+    out = []
+    i = 0
+    skipping = False
+    while i < len(lines):
+        line = lines[i]
+        if "avionflightreservation.conf" in line and "include" in line:
             i += 1
             continue
-    # Drop any server block whose server_name mentions the domain
-    if line.lstrip().startswith("server {"):
-        block = [line]
-        brace = line.count("{") - line.count("}")
-        j = i + 1
-        while j < len(lines) and brace > 0:
-            block.append(lines[j])
-            brace += lines[j].count("{") - lines[j].count("}")
-            j += 1
-        blob = "".join(block)
-        if "avionflightreservation.com" in blob:
+        if line.strip() in ("# avionflightreservation.com",):
+            i += 1
+            continue
+        if line.lstrip().startswith("#") and "avionflightreservation.com" in line:
+            skipping = True
+            i += 1
+            continue
+        if skipping:
+            if line.startswith("# ----------") or line.startswith("# Extra vhosts"):
+                skipping = False
+            else:
+                i += 1
+                continue
+        if line.lstrip().startswith("server {"):
+            block = [line]
+            brace = line.count("{") - line.count("}")
+            j = i + 1
+            while j < len(lines) and brace > 0:
+                block.append(lines[j])
+                brace += lines[j].count("{") - lines[j].count("}")
+                j += 1
+            if "avionflightreservation.com" in "".join(block):
+                i = j
+                continue
+            out.extend(block)
             i = j
             continue
-        out.extend(block)
-        i = j
-        continue
-    out.append(line)
-    i += 1
+        out.append(line)
+        i += 1
+    return "".join(out)
 
-text = "".join(out)
-inc = "include /etc/nginx/conf.d/sites/avionflightreservation.conf;\n"
-marker = "# Extra vhosts for other sites"
-if marker in text:
-    text = text.replace(marker, inc + "\n" + marker, 1)
-elif "include /etc/nginx/conf.d/sites/enabled.conf;" in text:
-    text = text.replace(
-        "include /etc/nginx/conf.d/sites/enabled.conf;",
-        inc + "include /etc/nginx/conf.d/sites/enabled.conf;",
-        1,
-    )
-else:
-    text = text.rstrip() + "\n\n" + inc
-
-# de-dupe include
-seen = False
-final = []
-for line in text.splitlines(True):
-    if "avionflightreservation.conf" in line and "include" in line:
-        if seen:
-            continue
-        seen = True
-    final.append(line)
-active.write_text("".join(final))
-print("active.conf cleaned; include installed:", seen)
+path = Path("/var/www/aviosupportdesk/deploy/nginx/active.conf")
+text = strip_avion(path.read_text())
+# same-inode truncate write (critical for file bind mounts)
+with path.open("r+", encoding="utf-8", newline="\n") as f:
+    f.seek(0)
+    f.write(text)
+    f.truncate()
+print("active.conf stripped, bytes", path.stat().st_size)
 PY
 
-echo "==> nginx inside container must see the file"
-docker exec aviosupportdesk-nginx-1 sh -c 'grep -n avion-frontend /etc/nginx/conf.d/sites/avionflightreservation.conf | head'
-docker exec aviosupportdesk-nginx-1 sh -c 'grep -n avionflightreservation.conf /etc/nginx/conf.d/default.conf | head'
+echo "==> ensure include in enabled.conf (directory mount — always visible)"
+python3 - <<'PY'
+from pathlib import Path
+p = Path("/var/www/aviosupportdesk/deploy/nginx/sites/enabled.conf")
+text = p.read_text().replace("\r\n", "\n").replace("\r", "\n")
+lines = [ln for ln in text.splitlines() if "avionflightreservation.conf" not in ln and ln.strip() != "# avionflightreservation.com"]
+lines.append("")
+lines.append("# avionflightreservation.com — new stack on web network")
+lines.append("include /etc/nginx/conf.d/sites/avionflightreservation.conf;")
+lines.append("")
+new = "\n".join(lines)
+with p.open("r+", encoding="utf-8", newline="\n") as f:
+    f.seek(0)
+    f.write(new)
+    f.truncate()
+print("enabled.conf include ready")
+print(p.read_text()[-400:])
+PY
+
+echo "==> prove container sees include"
+docker exec aviosupportdesk-nginx-1 sh -c 'tail -n 8 /etc/nginx/conf.d/sites/enabled.conf'
+docker exec aviosupportdesk-nginx-1 sh -c 'nginx -T 2>/dev/null | grep -n "server_name avionflightreservation.com" | head'
+
+echo "==> restart nginx container so file mounts remount cleanly"
+cd /var/www/aviosupportdesk
+docker compose -f docker-compose.prod.yml --env-file deploy/.env.production up -d nginx </dev/null
+sleep 2
 
 docker exec aviosupportdesk-nginx-1 nginx -t </dev/null
-docker exec aviosupportdesk-nginx-1 nginx -s reload </dev/null
+# already started fresh; reload anyway
+docker exec aviosupportdesk-nginx-1 nginx -s reload </dev/null 2>/dev/null || true
 
-echo "==> local SNI cert check"
+echo "==> SNI must be avionflightreservation.com"
 echo | openssl s_client -connect 127.0.0.1:443 -servername "$DOMAIN" 2>/dev/null | openssl x509 -noout -subject -ext subjectAltName
 
-echo "==> IPv4 verify (bypass IPv6 ambiguity)"
-curl -4 -fsS "https://${DOMAIN}/api/v1/health"; echo
+echo "==> health + homepage"
+curl -4 -fsS --resolve "${DOMAIN}:443:127.0.0.1" "https://${DOMAIN}/api/v1/health"; echo
 curl -4 -Ik --resolve "${DOMAIN}:443:127.0.0.1" "https://${DOMAIN}/" | sed -n '1,20p'
 
 echo "==> DONE"
