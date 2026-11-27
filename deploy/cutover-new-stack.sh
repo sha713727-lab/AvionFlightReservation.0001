@@ -68,6 +68,9 @@ set -a
 source deploy/.env.production
 set +a
 
+echo "==> clear stale named containers (if any)"
+docker rm -f avion-postgres avion-migrate avion-seed avion-backend avion-frontend 2>/dev/null || true
+
 echo "==> build + start new stack"
 docker compose -f docker-compose.prod.yml --env-file deploy/.env.production up -d --build postgres migrate backend frontend
 
