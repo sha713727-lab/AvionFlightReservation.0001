@@ -8,6 +8,9 @@ import { SiteHeader } from '@/features/siteChrome/ui/SiteHeader'
 import { StickyCallBar } from '@/features/siteChrome/ui/StickyCallBar'
 import { SmoothScroll } from '@/shared/motion/SmoothScroll'
 
+/** CMS content comes from the API at request time — never prerender during `next build`. */
+export const dynamic = 'force-dynamic'
+
 export async function generateMetadata(): Promise<Metadata> {
   const { settings } = await getSite()
   return {

@@ -14,7 +14,8 @@ COPY --from=deps /app/package.json ./package.json
 COPY --from=deps /app/Frontend/package.json ./Frontend/package.json
 COPY Frontend ./Frontend
 ARG NEXT_PUBLIC_SITE_URL=https://avionflightreservation.com
-ARG API_INTERNAL_URL=http://avion-backend:4100
+# Build-time placeholder only (pages are force-dynamic). Runtime uses compose API_INTERNAL_URL.
+ARG API_INTERNAL_URL=http://127.0.0.1:4100
 ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL \
     API_INTERNAL_URL=$API_INTERNAL_URL \
     NEXT_TELEMETRY_DISABLED=1 \

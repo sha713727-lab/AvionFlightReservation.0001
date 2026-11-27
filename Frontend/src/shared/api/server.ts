@@ -12,11 +12,16 @@ class ApiUnavailableError extends Error {}
 
 /** Server-side GET against the Fastify API with a deadline. 404 → null, anything else unexpected → error boundary. */
 async function getJson<T>(path: string): Promise<T | null> {
-  const response = await fetch(`${API}/api/v1${path}`, {
-    next: { revalidate: REVALIDATE_SECONDS, tags: ['content'] },
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-    headers: { Accept: 'application/json' },
-  })
+  let response: Response
+  try {
+    response = await fetch(`${API}/api/v1${path}`, {
+      next: { revalidate: REVALIDATE_SECONDS, tags: ['content'] },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      headers: { Accept: 'application/json' },
+    })
+  } catch (error) {
+    throw new ApiUnavailableError(`API ${path} unreachable: ${error instanceof Error ? error.message : 'network error'}`)
+  }
   if (response.status === 404) return null
   if (!response.ok || !response.headers.get('content-type')?.includes('json')) {
     throw new ApiUnavailableError(`API ${path} responded ${response.status}`)

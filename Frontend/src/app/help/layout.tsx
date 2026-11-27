@@ -7,6 +7,8 @@ import { BrandMark } from '@/shared/layout/BrandMark'
 import { MobileCallBar } from '@/features/siteChrome/ui/MobileCallBar'
 import { SmoothScroll } from '@/shared/motion/SmoothScroll'
 
+export const dynamic = 'force-dynamic'
+
 /** Focused layout for Google Ads landing pages: no main menu, phone always visible. */
 export default async function LandingLayout({ children }: { children: React.ReactNode }) {
   const site = await getSite()
