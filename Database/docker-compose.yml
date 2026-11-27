@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: avio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_DB: avio_support
+    ports:
+      - '5432:5432'
+    volumes:
+      - avio_pg:/var/lib/postgresql/data
+volumes:
+  avio_pg:

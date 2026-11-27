@@ -1,0 +1,92 @@
+export const LANDING_PAGES = [
+  {
+    slug: 'points-redemption',
+    adGroup: 'Points & miles help',
+    eyebrow: 'Points & miles help',
+    headline: 'Get more from your travel points, with a specialist on the line',
+    subheadline:
+      'Share your dates and balances. We compare cash fares with redemption options and guide each step in your own account.',
+    bullets: [
+      'Cash vs. points comparison in writing',
+      'Transfer partners and surcharges explained',
+      'Assistance fee quoted before any paid work',
+      'We never ask for passwords or one-time codes',
+    ],
+    ctaLabel: 'Get points help',
+    illustration: 'points',
+    metaTitle: 'Travel Points Redemption Help',
+    metaDescription: 'Independent help using travel points and miles. Talk to a specialist today.',
+  },
+  {
+    slug: 'book-flights-by-phone',
+    adGroup: 'Phone flight booking',
+    eyebrow: 'Book with a person',
+    headline: 'Book your flight with a real travel specialist',
+    subheadline:
+      'Skip the endless tabs. We compare fares, explain the rules and book the option you pick.',
+    bullets: [
+      'Fares compared across airlines',
+      'Multi-city and complex trips welcome',
+      'Itinerary summary before you pay',
+      'Assistance fee quoted up front',
+    ],
+    ctaLabel: 'Request a callback',
+    illustration: 'flight',
+    metaTitle: 'Book Flights by Phone',
+    metaDescription: 'Book flights with help from a real travel specialist. Fares compared and explained.',
+  },
+  {
+    slug: 'flight-change-help',
+    adGroup: 'Flight changes',
+    eyebrow: 'Flight change help',
+    headline: 'Need to change your flight? Let us review your options',
+    subheadline:
+      'Send your booking details. We check the fare rules and walk you through the best way forward.',
+    bullets: [
+      'Fare rules and change fees reviewed',
+      'Alternatives compared side by side',
+      'Clear steps if the airline must act',
+      'Assistance fee quoted before we start',
+    ],
+    ctaLabel: 'Get change help',
+    illustration: 'change',
+    metaTitle: 'Flight Change Help',
+    metaDescription: 'Independent help understanding and arranging flight changes.',
+  },
+  {
+    slug: 'cancellation-refund-help',
+    adGroup: 'Cancellations & refunds',
+    eyebrow: 'Cancellation help',
+    headline: 'Cancelling a trip? Know your refund options first',
+    subheadline:
+      'We explain refund, credit and fee options for your ticket before you make a decision.',
+    bullets: [
+      'Refund vs. credit eligibility explained',
+      'Schedule-change rules checked',
+      'Supplier steps and deadlines laid out',
+      'Assistance fee quoted up front',
+    ],
+    ctaLabel: 'Review my options',
+    illustration: 'refund',
+    metaTitle: 'Flight Cancellation and Refund Help',
+    metaDescription: 'Understand flight refund and credit options before cancelling.',
+  },
+  {
+    slug: 'hotel-booking-help',
+    adGroup: 'Hotel booking',
+    eyebrow: 'Hotel booking help',
+    headline: 'Find the right stay without reading every fine print',
+    subheadline:
+      'We shortlist hotels for your budget and flag cancellation windows and extra fees.',
+    bullets: [
+      'Shortlist matched to your trip',
+      'Cancellation windows compared',
+      'Resort fees flagged before booking',
+      'Assistance fee quoted up front',
+    ],
+    ctaLabel: 'Get hotel help',
+    illustration: 'hotel',
+    metaTitle: 'Hotel Booking Help',
+    metaDescription: 'Hotel booking help with fees and cancellation terms explained.',
+  },
+]

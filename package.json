@@ -1,0 +1,31 @@
+{
+  "name": "avionflightreservation",
+  "private": true,
+  "version": "2.1.0",
+  "description": "AvionFlightReservation \u2014 independent travel assistance (Frontend + Backend + Database)",
+  "workspaces": [
+    "Database",
+    "Backend",
+    "Frontend"
+  ],
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "db:setup": "npm run setup --workspace Database",
+    "db:migrate": "npm run migrate --workspace Database",
+    "db:seed": "npm run seed --workspace Database",
+    "dev:backend": "npm run dev --workspace Backend",
+    "dev:frontend": "npm run dev --workspace Frontend",
+    "build": "npm run build --workspace Backend && npm run build --workspace Frontend",
+    "start:backend": "npm run start --workspace Backend",
+    "start:frontend": "npm run start --workspace Frontend",
+    "check": "npm run lint && npm run typecheck && npm run check:architecture",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "check:architecture": "node scripts/check-architecture.mjs",
+    "test": "npm run test --workspace Backend",
+    "test:e2e": "npm run test:e2e --workspace Frontend",
+    "measure:js": "node scripts/measure-initial-js.mjs"
+  }
+}

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AvionFlightReservation — Brand Color Scheme</title>
+  <style>
+    :root {
+      --ink: #0b1b3a;
+      --ink-2: #1b2b4d;
+      --royal: #1e5bd8;
+      --royal-2: #1748b0;
+      --sky: #5aa9f6;
+      --gold: #d9a441;
+      --gold-ink: #8a5f0f;
+      --gold-soft: #f6e7c4;
+      --mist: #eef4ff;
+      --cloud: #f6f9ff;
+      --cream: #fbf8f2;
+      --slate: #51607a;
+      --mute: #64708a;
+      --line: #e2e8f2;
+      --mint: #1f9d6b;
+      --mint-soft: #e2f5ec;
+      --danger: #c8323c;
+      --white: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(180deg, var(--cloud), var(--white) 40%);
+      line-height: 1.45;
+    }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 48px 24px 72px; }
+    h1 { font-size: 2rem; letter-spacing: -0.03em; margin: 0 0 8px; }
+    .sub { color: var(--slate); margin: 0 0 36px; max-width: 62ch; }
+    h2 { font-size: 1.15rem; margin: 40px 0 14px; letter-spacing: -0.02em; }
+    .note {
+      background: var(--mist);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px 18px;
+      color: var(--ink-2);
+      margin-bottom: 28px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 14px;
+    }
+    .swatch {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+      background: var(--white);
+      box-shadow: 0 1px 2px rgb(11 27 58 / 0.04), 0 16px 40px -24px rgb(11 27 58 / 0.28);
+    }
+    .chip { height: 92px; }
+    .meta { padding: 12px 14px 14px; }
+    .name { font-weight: 700; font-size: 0.95rem; }
+    .hex { font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem; color: var(--slate); margin-top: 2px; }
+    .use { font-size: 0.8rem; color: var(--mute); margin-top: 6px; }
+    .combo {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 640px) { .combo { grid-template-columns: 1fr; } }
+    .preview {
+      border-radius: 16px;
+      padding: 28px 24px;
+      border: 1px solid var(--line);
+      min-height: 140px;
+    }
+    .preview strong { display: block; font-size: 1.35rem; letter-spacing: -0.03em; }
+    .preview span { opacity: 0.85; font-size: 0.92rem; }
+    .rules { padding-left: 1.15rem; color: var(--slate); }
+    .rules li { margin: 0.45rem 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--mute); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; }
+    .dot { display: inline-block; width: 14px; height: 14px; border-radius: 999px; vertical-align: -2px; margin-right: 8px; border: 1px solid rgb(11 27 58 / 0.12); }
+    footer { margin-top: 48px; color: var(--mute); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>AvionFlightReservation</h1>
+    <p class="sub">Brand color scheme for logo and identity work. Direction: calm, trustworthy travel desk — deep navy + royal blue, gold accent from the flight swoosh.</p>
+
+    <div class="note">
+      <strong>Designer brief (logo)</strong><br />
+      Primary mark should work in navy on white, white on navy, and as a blue→sky gradient with an optional gold accent (swoosh / trail / underline). Avoid purple gradients, neon, and busy multi-color icons. Keep it legible at 24px favicon size.
+    </div>
+
+    <h2>Core brand palette (use these first)</h2>
+    <div class="grid">
+      <article class="swatch"><div class="chip" style="background:var(--ink)"></div><div class="meta"><div class="name">Ink Navy</div><div class="hex">#0B1B3A · RGB 11,27,58</div><div class="use">Primary brand dark · wordmark · dark backgrounds</div></div></article>
+      <article class="swatch"><div class="chip" style="background:var(--royal)"></div><div class="meta"><div class="name">Royal Blue</div><div class="hex">#1E5BD8 · RGB 30,91,216</div><div class="use">Primary brand color · CTAs · icon fill</div></div></article>
+      <article class="swatch"><div class="chip" style="background:var(--sky)"></div><div class="meta"><div class="name">Sky Blue</div><div class="hex">#5AA9F6 · RGB 90,169,246</div><div class="use">Highlight / gradient end · light accents</div></div></article>
+      <article class="swatch"><div class="chip" style="background:var(--gold)"></div><div class="meta"><div class="name">Travel Gold</div><div class="hex">#D9A441 · RGB 217,164,65</div><div class="use">Accent only · swoosh / plane trail · not large fills</div></div></article>
+      <article class="swatch"><div class="chip" style="background:var(--white); border-bottom:1px solid var(--line)"></div><div class="meta"><div class="name">White</div><div class="hex">#FFFFFF · RGB 255,255,255</div><div class="use">Light background · reversed logo</div></div></article>
+    </div>
+
+    <h2>Logo colorways to deliver</h2>
+    <div class="combo">
+      <div class="preview" style="background:var(--white); color:var(--ink)">
+        <strong>AvionFlightReservation</strong>
+        <span>Full-color on light: Ink + Royal/Sky gradient + Gold accent</span>
+      </div>
+      <div class="preview" style="background:var(--ink); color:var(--white)">
+        <strong>AvionFlightReservation</strong>
+        <span>Reversed on navy: White mark + Sky highlight + Gold accent</span>
+      </div>
+      <div class="preview" style="background:var(--white); color:var(--ink)">
+        <strong style="color:var(--ink)">AvionFlightReservation</strong>
+        <span>Monochrome dark — single Ink Navy for print / stamps</span>
+      </div>
+      <div class="preview" style="background:var(--ink); color:var(--white)">
+        <strong>AvionFlightReservation</strong>
+        <span>Monochrome light — single White for dark photography</span>
+      </div>
+    </div>
+
+    <h2>Recommended logo gradient</h2>
+    <div class="swatch" style="margin-bottom:14px">
+      <div class="chip" style="background:linear-gradient(135deg, #1e5bd8 0%, #5aa9f6 100%); height:72px"></div>
+      <div class="meta">
+        <div class="name">Mark gradient</div>
+        <div class="hex">#1E5BD8 → #5AA9F6 · 135°</div>
+        <div class="use">Use for the “A” / icon body. Pair with gold #D9A441 for a thin flight trail only.</div>
+      </div>
+    </div>
+
+    <h2>Supporting system colors (website — not required in logo)</h2>
+    <table>
+      <thead><tr><th>Token</th><th>Hex</th><th>Role</th></tr></thead>
+      <tbody>
+        <tr><td><span class="dot" style="background:#1b2b4d"></span>Ink 2</td><td>#1B2B4D</td><td>Secondary dark surface</td></tr>
+        <tr><td><span class="dot" style="background:#1748b0"></span>Royal 2</td><td>#1748B0</td><td>Hover / pressed blue</td></tr>
+        <tr><td><span class="dot" style="background:#8a5f0f"></span>Gold Ink</td><td>#8A5F0F</td><td>Gold text on light backgrounds</td></tr>
+        <tr><td><span class="dot" style="background:#f6e7c4"></span>Gold Soft</td><td>#F6E7C4</td><td>Soft gold wash</td></tr>
+        <tr><td><span class="dot" style="background:#eef4ff"></span>Mist</td><td>#EEF4FF</td><td>Cool light surface</td></tr>
+        <tr><td><span class="dot" style="background:#f6f9ff"></span>Cloud</td><td>#F6F9FF</td><td>Page wash</td></tr>
+        <tr><td><span class="dot" style="background:#fbf8f2"></span>Cream</td><td>#FBF8F2</td><td>Warm light surface</td></tr>
+        <tr><td><span class="dot" style="background:#51607a"></span>Slate</td><td>#51607A</td><td>Body text secondary</td></tr>
+        <tr><td><span class="dot" style="background:#64708a"></span>Mute</td><td>#64708A</td><td>Muted labels</td></tr>
+        <tr><td><span class="dot" style="background:#e2e8f2"></span>Line</td><td>#E2E8F2</td><td>Borders / dividers</td></tr>
+        <tr><td><span class="dot" style="background:#1f9d6b"></span>Mint</td><td>#1F9D6B</td><td>Success only</td></tr>
+        <tr><td><span class="dot" style="background:#c8323c"></span>Danger</td><td>#C8323C</td><td>Errors only — do not use in logo</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Rules for the designer</h2>
+    <ul class="rules">
+      <li>Logo core colors: <strong>Ink #0B1B3A</strong>, <strong>Royal #1E5BD8</strong>, <strong>Sky #5AA9F6</strong>, <strong>Gold #D9A441</strong>, <strong>White #FFFFFF</strong>.</li>
+      <li>Gold is an accent (max ~10–15% of the mark), never the main fill.</li>
+      <li>Do not introduce purple, teal, neon, black (#000), or pure gray as brand colors.</li>
+      <li>Provide SVG + PNG: full color, mono navy, mono white, and favicon-safe simplified mark.</li>
+      <li>Clear space: at least the height of the icon’s cap height around the mark.</li>
+      <li>Must remain sharp and readable at 32×32 and on dark navy website headers.</li>
+    </ul>
+
+    <h2>Quick copy-paste for Slack / email</h2>
+    <pre style="background:var(--cloud);border:1px solid var(--line);border-radius:16px;padding:16px;overflow:auto;font-size:0.85rem">AvionFlightReservation brand colors
+Ink Navy     #0B1B3A
+Royal Blue   #1E5BD8
+Sky Blue     #5AA9F6
+Travel Gold  #D9A441  (accent only)
+White        #FFFFFF
+Gradient     #1E5BD8 → #5AA9F6 @ 135°</pre>
+
+    <footer>Generated from the AvionFlightReservation product design tokens. Open this file in a browser to screenshot or print to PDF for your designer.</footer>
+  </div>
+</body>
+</html>
