@@ -16,12 +16,12 @@
     "lint": "eslint . --max-warnings 0"
   },
   "dependencies": {
-    "pg": "8.23.1"
+    "pg": "8.23.1",
+    "tsx": "4.23.15"
   },
   "devDependencies": {
     "@types/node": "22.20.7",
     "@types/pg": "8.23.1",
-    "tsx": "4.23.15",
     "typescript": "5.9.3"
   }
 }

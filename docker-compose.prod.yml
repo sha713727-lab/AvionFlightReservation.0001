@@ -1,0 +1,115 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: avion-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-avio}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-avio_support}
+    volumes:
+      - avion_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - avion_internal
+
+  migrate:
+    build:
+      context: .
+      dockerfile: Backend/Dockerfile
+    container_name: avion-migrate
+    env_file:
+      - ./deploy/.env.production
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-avio}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-avio_support}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - avion_internal
+    restart: 'no'
+    entrypoint: ['npx', 'tsx', '/app/Database/src/migrate.ts']
+    working_dir: /app/Database
+
+  seed:
+    build:
+      context: .
+      dockerfile: Backend/Dockerfile
+    container_name: avion-seed
+    profiles: ['seed']
+    env_file:
+      - ./deploy/.env.production
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-avio}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-avio_support}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - avion_internal
+    restart: 'no'
+    entrypoint: ['npx', 'tsx', '/app/Database/seed/seed.ts']
+    working_dir: /app/Database
+
+  backend:
+    build:
+      context: .
+      dockerfile: Backend/Dockerfile
+    container_name: avion-backend
+    restart: unless-stopped
+    env_file:
+      - ./deploy/.env.production
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 4100
+      DATABASE_URL: postgresql://${POSTGRES_USER:-avio}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-avio_support}
+      MEDIA_DIR: /app/uploads
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
+    volumes:
+      - avion_uploads:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - avion_internal
+      - web
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Frontend/Dockerfile
+      args:
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://avionflightreservation.com}
+        API_INTERNAL_URL: http://avion-backend:4100
+    container_name: avion-frontend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3100
+      HOSTNAME: 0.0.0.0
+      API_INTERNAL_URL: http://avion-backend:4100
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://avionflightreservation.com}
+    depends_on:
+      - backend
+    networks:
+      - avion_internal
+      - web
+
+volumes:
+  avion_pg_data:
+  avion_uploads:
+
+networks:
+  avion_internal:
+    driver: bridge
+  web:
+    external: true
+    name: web

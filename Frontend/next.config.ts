@@ -1,9 +1,12 @@
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import type { NextConfig } from 'next'
 
 const apiOrigin = process.env.API_INTERNAL_URL
 if (!apiOrigin) throw new Error('API_INTERNAL_URL is required (see Frontend/.env.example)')
 
 const isDev = process.env.NODE_ENV !== 'production'
+const tracingRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 const csp = [
   "default-src 'self'",
@@ -21,6 +24,8 @@ const csp = [
 ].join('; ')
 
 const nextConfig: NextConfig = {
+  output: 'standalone',
+  outputFileTracingRoot: tracingRoot,
   poweredByHeader: false,
   agentRules: false,
   devIndicators: false,
